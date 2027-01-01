@@ -1,0 +1,17 @@
+# build
+build/
+.gradle/
+*.apk
+*.aab
+local.properties
+# secrets (never commit)
+keystore/
+*.jks
+*.keystore
+keystore.properties
+# prebuilt cores (download from upstream, see README)
+app/libs/*.aar
+app/src/main/jniLibs/
+*.so
+.idea/
+*.iml

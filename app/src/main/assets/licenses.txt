@@ -1,0 +1,54 @@
+Sam net uses these open-source components under their own licences. Programs marked "separate
+program" run as their own processes (started from the app's native library folder) and talk to
+Sam net over a local SOCKS port.
+
+CORES AND ENGINES
+Xray-core 26.12.31 — Mozilla Public License 2.0 — https://github.com/XTLS/Xray-core
+AndroidLibXrayLite (libv2ray) v26.12.31 — GNU LGPL 3.0 — https://github.com/2dust/AndroidLibXrayLite
+sing-box 1.14.13 (separate program, unmodified release) — GNU GPL 3.0 or later
+  https://github.com/SagerNet/sing-box/tree/v1.14.13
+  sing-box's licence asks that no derivative work use its name or imply association; Sam net is not associated with sing-box.
+tor 0.4.9.18 via tor-android 0.4.9.18.1 (Guardian Project) — BSD 3-Clause
+  https://gitlab.torproject.org/tpo/core/tor  ·  https://github.com/guardianproject/tor-android
+lyrebird (obfs4, meek, webtunnel) @0b5d00a (separate program) — BSD 3-Clause (parts GPL 3.0)
+  https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird
+snowflake client @2a60d8d (separate program) — BSD 3-Clause
+  https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/snowflake
+psiphon-tunnel-core ConsoleClient @515c936 (separate program) — GNU GPL 3.0
+  https://github.com/Psiphon-Labs/psiphon-tunnel-core
+  Uses the public sample client identifiers published with psiphon-tunnel-core. Sam net is not made by Psiphon Inc.
+Aether v2.5.0 by CluvexStudio (separate program, unmodified release binary) — GNU AGPL 3.0
+  https://github.com/CluvexStudio/Aether  (source of this exact release: tag v2.5.0)
+  Shown in the app as "Nova engine". The Aether name is a trademark of its authors; Sam net is not affiliated with or endorsed by the Aether project.
+usque @671805c / v5.0.0 (separate program) — MIT — https://github.com/Diniboy1123/usque
+wireproxy-awg v1.0.18 @84f4795 (separate program, AmneziaWG) — ISC — https://github.com/artem-russkikh/wireproxy-awg
+  includes amneziawg-go (MIT) — https://github.com/amnezia-vpn/amneziawg-go
+dnstt client @0c5c52a (separate program) — public domain (CC0) — https://www.bamsoftware.com/software/dnstt/
+MasterDnsVPN client @f6432df (separate program) — MIT, (c) Amin Mahmoudi — https://github.com/masterking32/MasterDnsVPN
+StormDNS client @a9a8e92 (separate program) — MIT, (c) NullRoute1970 — https://github.com/nullroute1970/StormDNS
+CottenDNS client @ac8e86e (separate program) — MIT, (c) tajirax — https://github.com/TaJirax/cottenDNS
+Soar @5beedbb by the Lantern team (library, in Sam net's small SOCKS5 front "samnet-soar") — Apache 2.0
+  https://github.com/getlantern/soar
+
+Sam net's only changes to the Go programs above: one added file that sets DNS resolvers on Android
+(Android has no /etc/resolv.conf), and the samnet-soar SOCKS5 front. Both are published with Sam net's
+source (cores/patches/) and are under the same licence as the program they are added to.
+To get the complete corresponding source of any GPL/AGPL program above, use the links and commits
+listed, or ask Sam net for a copy.
+
+DATA AND SERVICES
+geoip.dat / geosite.dat (bundled with libv2ray) — GPL 3.0 / MIT, Loyalsoldier/v2ray-rules-dat and v2fly/domain-list-community
+Cloudflare WARP: free accounts registered with Cloudflare's public client API. Sam net is not made by Cloudflare.
+VPN Gate: volunteer servers listed by the VPN Gate Academic Experiment (University of Tsukuba) — https://www.vpngate.net
+Tor built-in bridges: fetched from bridges.torproject.org.
+
+APP LIBRARIES
+Vazirmatn font v33.003 — SIL Open Font License 1.1, (c) Saber Rastikerdar — https://github.com/rastikerdar/vazirmatn
+ZXing core 3.5.3, zxing-android-embedded 4.3.0 — Apache License 2.0
+AndroidX, Jetpack Compose, WorkManager, LocalBroadcastManager — Apache License 2.0
+Kotlin, kotlinx.coroutines, kotlinx.serialization — Apache License 2.0
+
+Free configs are collected from public lists and public Telegram channels run by third parties.
+Sam net does not run those servers and does not vouch for them. Section names such as Outline,
+Windscribe, Proton VPN, Amnezia, OpenVPN, WireGuard, Tor, Psiphon and WARP only say what a section
+connects to; Sam net is not affiliated with those projects or companies, and its icons are its own.

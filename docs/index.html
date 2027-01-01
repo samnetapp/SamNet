@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>پنل مدیریت Sam net</title>
+<style>
+body{font-family:Vazirmatn,Tahoma,sans-serif;background:#0f1020;color:#eee;margin:0;padding:12px;max-width:900px;margin:auto}
+.card{background:#1b1d36;border-radius:14px;padding:14px;margin:10px 0}h1{font-size:20px}h2{font-size:16px;margin:0 0 10px}
+input,select,textarea,button{font:inherit;border-radius:10px;border:1px solid #3a3d6b;background:#111228;color:#eee;padding:9px;margin:4px 0;box-sizing:border-box}
+input,textarea,select{width:100%}textarea{min-height:90px;direction:ltr}button{background:#6c5ce7;border:0;cursor:pointer;padding:9px 16px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}.item{display:flex;gap:8px;border-top:1px solid #2b2e55;padding:8px 0}
+.v{direction:ltr;text-align:left;font-size:12px;opacity:.7;word-break:break-all}.tag{background:#2b2e55;border-radius:6px;padding:1px 6px;font-size:11px;margin-left:4px}
+.del{background:#c0392b;padding:6px 10px}.mute{opacity:.6;font-size:12px}#msg{margin:6px 0}.hide{display:none}
+</style></head><body>
+<h1>پنل مدیریت Sam net</h1>
+<div id="setup" class="card hide"><h2>راه‌اندازی (یک بار)</h2>
+<p class="mute">توکن fine-grained گیت‌هاب (فقط Contents خواندن/نوشتن روی مخزن SamNet) را بگذارید و یک رمز انتخاب کنید. توکن با این رمز رمزنگاری می‌شود و فقط در همین مرورگر می‌ماند.</p>
+<input id="tok" placeholder="github_pat_..." dir="ltr"><input id="p1" type="password" placeholder="رمز جدید"><input id="p2" type="password" placeholder="تکرار رمز">
+<button onclick="setup()">ذخیره</button></div>
+<div id="login" class="card hide"><h2>ورود</h2><input id="pw" type="password" placeholder="رمز" onkeydown="if(event.key=='Enter')login()">
+<button onclick="login()">ورود</button> <button onclick="reset()" style="background:#444">توکن تازه</button></div>
+<div id="msg"></div>
+<div id="app" class="hide">
+ <div class="card"><h2>افزودن</h2>
+  <div class="row"><label>بخش<select id="section"></select></label><label>نوع<select id="kind"></select></label></div>
+  <input id="name" placeholder="نام (اختیاری)"><textarea id="value" placeholder="لینک‌ها، متن کانفیگ یا آدرس. هر خط یک مورد جدا می‌شود."></textarea>
+  <input id="note" placeholder="توضیح (اختیاری)"><button onclick="add()">افزودن</button></div>
+ <div class="card"><h2>اطلاعیه‌ها</h2><div class="row"><input id="nt" placeholder="عنوان"><input id="nv" placeholder="متن"></div>
+  <button onclick="addNotice()">افزودن اطلاعیه</button><div id="notices"></div></div>
+ <div class="card"><h2>موارد</h2><div class="row"><select id="filter" onchange="render()"></select><input id="q" placeholder="جستجو" oninput="render()"></div><div id="items"></div></div>
+ <div class="card"><button onclick="save()">ذخیره و انتشار</button> <span class="mute" id="st"></span><div class="mute">اپ هر بار که باز می‌شود و در هر به‌روزرسانی، manifest.json را می‌خواند (تا چند دقیقه کش گیت‌هاب).</div></div>
+</div>
+<script>
+const OWNER='samnetapp',REPO='SamNet',PATH='manifest.json',API='https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+PATH;
+const SECTIONS=[["dedicated","بخش اختصاصی"],["free","کانفیگ رایگان"],["iran","کانفیگ ایران"],["cloudedge","لبه ابری"],["github","گیت‌هاب تانل"],["outline","Outline"],["windscribe","Windscribe"],["proton","Proton VPN"],["amnezia","آمنزیا"],["wireguard","وایرگارد"],["openvpn","OpenVPN"],["masterdns","تونل DNS"],["cottendns","CottenDNS"],["dnstt","SlipGate / DNSTT"],["soar","Lantern Soar"],["game","گیم بوستر"],["store","استور"]];
+const KINDS=[["config","کانفیگ (لینک یا متن کانفیگ)"],["sub","ساب (آدرس اشتراک)"],["source","منبع کانفیگ رایگان (لیست یا t.me/s/کانال)"],["tgproxy","پروکسی تلگرام (tg://proxy…)"],["tgsource","منبع پروکسی تلگرام (آدرس)"],["channel","کانال تلگرام برای نمایشگر"],["store","آیتم استور (متن/لینک قابل افزودن)"]];
+const $=id=>document.getElementById(id),enc=new TextEncoder(),dec=new TextDecoder();
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const b64=a=>{const u=new Uint8Array(a);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)},ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rid=()=>Math.random().toString(36).slice(2,8);
+let TOKEN='',SHA='',M={version:0,updated:'',notices:[],items:[]};
+function msg(t,bad){$('msg').innerHTML='<div class="card" style="color:'+(bad?'#ff7675':'#55efc4')+'">'+esc(t)+'</div>'}
+async function key(pw,salt){const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function setup(){const t=$('tok').value.trim(),p=$('p1').value;if(!t||p.length<6||p!=$('p2').value)return msg('توکن و رمز (حداقل ۶ حرف، دو بار یکسان) لازم است',1);
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(p,salt),enc.encode(t));
+ localStorage.setItem('samnet_tok',JSON.stringify({s:b64(salt),i:b64(iv),c:b64(ct)}));$('tok').value=$('p1').value=$('p2').value='';TOKEN=t;await start()}
+async function login(){try{const o=JSON.parse(localStorage.getItem('samnet_tok'));
+ TOKEN=dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.i)},await key($('pw').value,ub64(o.s)),ub64(o.c)));$('pw').value='';await start()}catch(e){msg('رمز اشتباه است',1)}}
+function reset(){if(confirm('توکن ذخیره‌شده پاک شود؟')){localStorage.removeItem('samnet_tok');show()}}
+function show(){const has=!!localStorage.getItem('samnet_tok');$('setup').classList.toggle('hide',has);$('login').classList.toggle('hide',!has);$('app').classList.add('hide')}
+const H=()=>({Authorization:'Bearer '+TOKEN,Accept:'application/vnd.github+json'});
+async function load(){const r=await fetch(API+'?ref=main&t='+Date.now(),{headers:H(),cache:'no-store'});
+ if(r.status==404){SHA='';M={version:0,updated:'',notices:[],items:[]};return}
+ if(!r.ok)throw new Error('گیت‌هاب: '+r.status+(r.status==401?' (توکن نامعتبر یا منقضی)':''));
+ const j=await r.json();SHA=j.sha;const m=JSON.parse(dec.decode(ub64(j.content.replace(/\n/g,''))));M={version:m.version||0,updated:m.updated||'',notices:m.notices||[],items:m.items||[]}}
+async function start(){try{await load();$('setup').classList.add('hide');$('login').classList.add('hide');$('app').classList.remove('hide');msg('وارد شدید. نسخه فعلی: '+M.version);render()}catch(e){msg(e.message,1);show()}}
+async function save(){M.version=(M.version||0)+1;M.updated=new Date().toISOString();$('st').textContent='در حال ذخیره…';
+ const body={message:'manifest v'+M.version,branch:'main',content:b64(enc.encode(JSON.stringify(M,null,1)))};if(SHA)body.sha=SHA;
+ const r=await fetch(API,{method:'PUT',headers:{...H(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(r.ok){SHA=(await r.json()).content.sha;$('st').textContent='ذخیره شد (نسخه '+M.version+')';msg('منتشر شد')}
+ else{M.version--;$('st').textContent='';msg('ذخیره نشد: '+r.status+(r.status==409?' — صفحه را دوباره باز کنید':''),1)}}
+const secName=id=>(SECTIONS.find(x=>x[0]==id)||[0,id])[1],kindName=id=>((KINDS.find(x=>x[0]==id)||[0,id])[1]).split(' (')[0];
+function render(){const f=$('filter').value,q=$('q').value.toLowerCase();
+ $('items').innerHTML=M.items.filter(i=>(!f||i.section==f)&&(!q||(i.name+i.value+i.note).toLowerCase().includes(q))).map(i=>
+ '<div class="item"><div style="flex:1"><span class="tag">'+esc(secName(i.section))+'</span><span class="tag">'+esc(kindName(i.kind))+'</span><b>'+esc(i.name||'—')+'</b><div class="v">'+esc(String(i.value).slice(0,400))+'</div>'+(i.note?'<div class="mute">'+esc(i.note)+'</div>':'')+'</div><button class="del" onclick="delItem(\''+i.id+'\')">حذف</button></div>').join('')||'<div class="mute">خالی</div>';
+ $('notices').innerHTML=M.notices.map(n=>'<div class="item"><div style="flex:1"><b>'+esc(n.name)+'</b><div class="mute">'+esc(n.value)+'</div></div><button class="del" onclick="delNotice(\''+n.id+'\')">حذف</button></div>').join('')}
+function add(){const v=$('value').value.trim();if(!v)return;const base={section:$('section').value,kind:$('kind').value,name:$('name').value.trim(),note:$('note').value.trim()};
+ const lines=[v];
+ lines.forEach(l=>M.items.push({id:rid(),...base,value:l}));$('value').value=$('name').value=$('note').value='';render();msg('اضافه شد؛ «ذخیره و انتشار» را بزنید')}
+function delItem(id){M.items=M.items.filter(i=>i.id!=id);render()}
+function addNotice(){const t=$('nt').value.trim(),v=$('nv').value.trim();if(!t&&!v)return;M.notices.unshift({id:rid(),section:'',kind:'notice',name:t,value:v,note:''});$('nt').value=$('nv').value='';render()}
+function delNotice(id){M.notices=M.notices.filter(n=>n.id!=id);render()}
+$('section').innerHTML=SECTIONS.map(s=>'<option value="'+s[0]+'">'+s[1]+'</option>').join('');
+$('filter').innerHTML='<option value="">همه بخش‌ها</option>'+$('section').innerHTML;
+$('kind').innerHTML=KINDS.map(k=>'<option value="'+k[0]+'">'+k[1]+'</option>').join('');show();
+</script></body></html>
